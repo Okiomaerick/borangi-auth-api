@@ -66,24 +66,51 @@ const rateLimiters = {
   )
 };
 
-// CORS configuration
+// CORS configuration for production
 const corsOptions = {
-  origin: (origin, callback) => {
-    const allowedOrigins = parseCorsOrigins();
-    
-    // Allow requests with no origin (mobile apps, curl, etc.)
-    if (!origin) return callback(null, true);
-    
-    if (allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error('CORS policy: Origin not allowed'));
+    origin: function (origin, callback) {
+        // Allow requests with no origin (like mobile apps, curl, Postman)
+        if (!origin) return callback(null, true);
+        
+        // List of allowed origins
+        const allowedOrigins = [
+            'https://borangi-auth-api.onrender.com',
+            'http://localhost:3000',
+            'http://localhost:5000',
+            'https://*.onrender.com',  // All Render subdomains
+            /\.onrender\.com$/  // Any Render subdomain via regex
+        ];
+        
+        // Check if origin is allowed
+        const allowed = allowedOrigins.some(pattern => {
+            if (typeof pattern === 'string') {
+                return pattern === origin;
+            } else if (pattern instanceof RegExp) {
+                return pattern.test(origin);
+            }
+            return false;
+        });
+        
+        if (allowed) {
+            callback(null, true);
+        } else {
+            callback(new Error('CORS not allowed: ' + origin));
+        }
+    },
+    credentials: true,
+    optionsSuccessStatus: 200
+};
+
+// Also add a simple CORS for development/testing
+const addCorsHeaders = (req, res, next) => {
+    res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
+    res.header('Access-Control-Allow-Credentials', 'true');
+    res.header('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE');
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Tenant-Subdomain');
+    if (req.method === 'OPTIONS') {
+        return res.sendStatus(200);
     }
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Subdomain', 'X-Tenant-ID'],
-  exposedHeaders: ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset']
+    next();
 };
 
 // Helmet configuration for security headers
@@ -184,6 +211,7 @@ module.exports = {
   cors: cors(corsOptions),
   helmet: helmet(helmetConfig),
   addSecurityHeaders,
+  addCorsHeaders,
   securityErrorHandler,
   parseCorsOrigins
 };

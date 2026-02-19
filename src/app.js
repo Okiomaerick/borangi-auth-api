@@ -7,6 +7,7 @@ const {
   cors, 
   rateLimiters, 
   addSecurityHeaders, 
+  addCorsHeaders,
   securityErrorHandler 
 } = require('./middleware/security');
 const { sanitizeBody } = require('./middleware/sanitize');
@@ -27,6 +28,7 @@ const PORT = process.env.PORT || 3000;
 app.use(helmet);
 app.use(cors);
 app.use(addSecurityHeaders);
+app.use(addCorsHeaders);
 
 // Middleware to parse JSON
 app.use(express.json({ limit: '10mb' })); // Limit request body size
