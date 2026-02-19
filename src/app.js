@@ -24,6 +24,9 @@ const { getSystemHealth } = require('./controllers/healthController');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Trust first proxy (Render.com)
+app.set('trust proxy', 1);
+
 // Security middleware (order matters!)
 app.use(helmet);
 app.use(cors);
