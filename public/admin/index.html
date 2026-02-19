@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Borangi Admin Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .chart-container { position: relative; height: 300px; }
+        .sidebar { min-height: 100vh; }
+        .main-content { min-height: 100vh; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .loading { display: none; }
+        .loading.show { display: block; }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Login Screen -->
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-600 to-purple-700">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md fade-in">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">Borangi Admin</h1>
+                <p class="text-gray-600">Super Admin Dashboard</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input type="email" id="email" required
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <div class="relative">
+                        <input type="password" id="password" required
+                               class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button type="button" id="togglePassword" 
+                                class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500 hover:text-gray-700 focus:outline-none"
+                                onclick="togglePasswordVisibility()"
+                                title="Show/Hide Password">
+                            <i class="fas fa-eye" id="passwordIcon"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center">
+                        <input type="checkbox" id="rememberMe" class="mr-2 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span class="text-sm text-gray-700">Remember me</span>
+                    </label>
+                    <a href="#" onclick="showForgotPassword()" class="text-sm text-blue-600 hover:text-blue-800">
+                        Forgot password?
+                    </a>
+                </div>
+                
+                <button type="submit" id="loginBtn"
+                        class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <span id="loginBtnText">Sign In</span>
+                    <i class="fas fa-spinner fa-spin ml-2 hidden" id="loginSpinner"></i>
+                </button>
+            </form>
+            
+            <div id="loginError" class="mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded hidden"></div>
+        </div>
+    </div>
+
+    <!-- Forgot Password Modal -->
+    <div id="forgotPasswordModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Reset Password</h3>
+                    <button onclick="hideForgotPassword()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="mt-4">
+                    <p class="text-sm text-gray-600 mb-4">
+                        Enter your email address and we'll send you a link to reset your password.
+                    </p>
+                    
+                    <form id="forgotPasswordForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                            <input type="email" id="resetEmail" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                   placeholder="admin@borangi.com">
+                        </div>
+                        
+                        <div class="flex space-x-3">
+                            <button type="submit" id="resetBtn"
+                                    class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <span id="resetBtnText">Send Reset Link</span>
+                                <i class="fas fa-spinner fa-spin ml-2 hidden" id="resetSpinner"></i>
+                            </button>
+                            <button type="button" onclick="hideForgotPassword()"
+                                    class="flex-1 bg-gray-200 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500">
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div id="resetMessage" class="mt-4 p-3 rounded hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Tenant Modal -->
+    <div id="createTenantModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-10 mx-auto p-5 border w-full max-w-2xl shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Create New Tenant</h3>
+                    <button onclick="hideCreateTenantModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="mt-4">
+                    <form id="createTenantForm" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Tenant Name *</label>
+                                <input type="text" id="tenantName" required
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                       placeholder="Acme Corporation">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Subdomain *</label>
+                                <div class="flex">
+                                    <input type="text" id="tenantSubdomain" required
+                                           class="flex-1 px-3 py-2 border border-gray-300 rounded-l-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                           placeholder="acme">
+                                    <span class="px-3 py-2 bg-gray-100 border border-l-0 border-gray-300 rounded-r-md text-gray-600">
+                                        .borangi.com
+                                    </span>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">Must be unique and contain only letters, numbers, and hyphens</p>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Admin Email *</label>
+                                <input type="email" id="adminEmail" required
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                       placeholder="admin@acme.com">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Admin Password *</label>
+                                <input type="password" id="adminPassword" required
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                       placeholder="••••••••">
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Admin First Name *</label>
+                                <input type="text" id="adminFirstName" required
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                       placeholder="John">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Admin Last Name *</label>
+                                <input type="text" id="adminLastName" required
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                       placeholder="Doe">
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Plan</label>
+                            <select id="tenantPlan" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="free">Free</option>
+                                <option value="pro">Pro</option>
+                                <option value="enterprise">Enterprise</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                            <textarea id="tenantDescription" rows="3"
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      placeholder="Optional description of the tenant..."></textarea>
+                        </div>
+                        
+                        <div class="flex items-center">
+                            <input type="checkbox" id="sendWelcomeEmail" checked
+                                   class="mr-2 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <label for="sendWelcomeEmail" class="text-sm text-gray-700">
+                                Send welcome email to admin
+                            </label>
+                        </div>
+                        
+                        <div class="flex space-x-3">
+                            <button type="submit" id="createTenantBtn"
+                                    class="flex-1 bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                                <span id="createTenantBtnText">Create Tenant</span>
+                                <i class="fas fa-spinner fa-spin ml-2 hidden" id="createTenantSpinner"></i>
+                            </button>
+                            <button type="button" onclick="hideCreateTenantModal()"
+                                    class="flex-1 bg-gray-200 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500">
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div id="createTenantMessage" class="mt-4 p-3 rounded hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="hidden">
+        <div class="flex">
+            <!-- Sidebar -->
+            <div class="sidebar w-64 bg-gray-800 text-white">
+                <div class="p-6">
+                    <h2 class="text-xl font-bold">Borangi Admin</h2>
+                    <p class="text-gray-400 text-sm" id="adminInfo">Loading...</p>
+                </div>
+                
+                <nav class="mt-6">
+                    <a href="#" onclick="showSection('dashboard')" class="nav-item block px-6 py-3 hover:bg-gray-700">
+                        <i class="fas fa-tachometer-alt w-5"></i>
+                        <span class="ml-3">Dashboard</span>
+                    </a>
+                    <a href="#" onclick="showSection('tenants')" class="nav-item block px-6 py-3 hover:bg-gray-700">
+                        <i class="fas fa-building w-5"></i>
+                        <span class="ml-3">Tenants</span>
+                    </a>
+                    <a href="#" onclick="showSection('admins')" class="nav-item block px-6 py-3 hover:bg-gray-700">
+                        <i class="fas fa-users-cog w-5"></i>
+                        <span class="ml-3">Admins</span>
+                    </a>
+                    <a href="#" onclick="showSection('settings')" class="nav-item block px-6 py-3 hover:bg-gray-700">
+                        <i class="fas fa-cog w-5"></i>
+                        <span class="ml-3">Settings</span>
+                    </a>
+                    <a href="#" onclick="logout()" class="nav-item block px-6 py-3 hover:bg-gray-700 text-red-400">
+                        <i class="fas fa-sign-out-alt w-5"></i>
+                        <span class="ml-3">Logout</span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content flex-1 bg-gray-50">
+                <!-- Dashboard Section -->
+                <div id="dashboardSection" class="p-8">
+                    <h1 class="text-3xl font-bold mb-8">Dashboard Overview</h1>
+                    
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-blue-100 rounded-full">
+                                    <i class="fas fa-building text-blue-600"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm text-gray-600">Total Tenants</p>
+                                    <p class="text-2xl font-bold" id="totalTenants">-</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-green-100 rounded-full">
+                                    <i class="fas fa-check-circle text-green-600"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm text-gray-600">Active Tenants</p>
+                                    <p class="text-2xl font-bold" id="activeTenants">-</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-purple-100 rounded-full">
+                                    <i class="fas fa-user-shield text-purple-600"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm text-gray-600">Total Admins</p>
+                                    <p class="text-2xl font-bold" id="totalAdmins">-</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-orange-100 rounded-full">
+                                    <i class="fas fa-chart-line text-orange-600"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm text-gray-600">New (30d)</p>
+                                    <p class="text-2xl font-bold" id="newTenants30d">-</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <h3 class="text-lg font-semibold mb-4">Tenant Growth</h3>
+                            <div class="chart-container">
+                                <canvas id="growthChart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <h3 class="text-lg font-semibold mb-4">Top Tenants</h3>
+                            <div id="topTenants" class="space-y-2">
+                                <!-- Populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tenants Section -->
+                <div id="tenantsSection" class="p-8 hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-bold">Tenant Management</h1>
+                        <div class="flex space-x-4">
+                            <button onclick="showCreateTenantModal()" 
+                                    class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                                <i class="fas fa-plus mr-2"></i>Create Tenant
+                            </button>
+                            <input type="text" id="tenantSearch" placeholder="Search tenants..." 
+                                   class="px-4 py-2 border rounded-lg">
+                            <button onclick="loadTenants()" 
+                                    class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <table class="min-w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Subdomain</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Users</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">API Calls</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Created</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tenantsTable" class="bg-white divide-y divide-gray-200">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Admins Section -->
+                <div id="adminsSection" class="p-8 hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-bold">Admin Management</h1>
+                        <button onclick="showCreateAdminModal()" 
+                                class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                            <i class="fas fa-plus mr-2"></i>Create Admin
+                        </button>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <table class="min-w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Last Login</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminsTable" class="bg-white divide-y divide-gray-200">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Settings Section -->
+                <div id="settingsSection" class="p-8 hidden">
+                    <h1 class="text-3xl font-bold mb-8">System Settings</h1>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <form id="settingsForm" class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">System Name</label>
+                                <input type="text" id="systemName" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Allow New Tenants</label>
+                                <select id="allowNewTenants" 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                                    <option value="true">Yes</option>
+                                    <option value="false">No</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Default Tenant Plan</label>
+                                <select id="defaultTenantPlan" 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                                    <option value="free">Free</option>
+                                    <option value="pro">Pro</option>
+                                    <option value="enterprise">Enterprise</option>
+                                </select>
+                            </div>
+                            
+                            <button type="submit" 
+                                    class="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700">
+                                Save Settings
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/admin';
+        let authToken = localStorage.getItem('adminToken');
+        let currentAdmin = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check for existing token in localStorage or sessionStorage
+            authToken = localStorage.getItem('adminToken') || sessionStorage.getItem('adminToken');
+            
+            // Auto-fill remembered email if exists
+            const rememberedEmail = localStorage.getItem('adminEmail');
+            if (rememberedEmail) {
+                document.getElementById('email').value = rememberedEmail;
+                document.getElementById('rememberMe').checked = true;
+            }
+            
+            if (authToken) {
+                showDashboard();
+            } else {
+                showLogin();
+            }
+        });
+
+        // Login Form
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const rememberMe = document.getElementById('rememberMe').checked;
+            const btn = document.getElementById('loginBtn');
+            const spinner = document.getElementById('loginSpinner');
+            const btnText = document.getElementById('loginBtnText');
+            
+            // Show loading
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            btnText.textContent = 'Signing in...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Store token
+                    if (rememberMe) {
+                        localStorage.setItem('adminToken', data.data.token);
+                        localStorage.setItem('adminEmail', email);
+                    } else {
+                        sessionStorage.setItem('adminToken', data.data.token);
+                    }
+                    
+                    authToken = data.data.token;
+                    currentAdmin = data.data.admin;
+                    showDashboard();
+                } else {
+                    showError('loginError', data.message);
+                }
+            } catch (error) {
+                showError('loginError', 'Login failed. Please try again.');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                btnText.textContent = 'Sign In';
+            }
+        });
+
+        // Navigation
+        function showSection(section) {
+            // Hide all sections
+            document.querySelectorAll('[id$="Section"]').forEach(el => el.classList.add('hidden'));
+            
+            // Show selected section
+            document.getElementById(section + 'Section').classList.remove('hidden');
+            
+            // Update nav active state
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('bg-gray-700'));
+            event.target.closest('.nav-item').classList.add('bg-gray-700');
+            
+            // Load section data
+            if (section === 'dashboard') loadDashboard();
+            if (section === 'tenants') loadTenants();
+            if (section === 'admins') loadAdmins();
+            if (section === 'settings') loadSettings();
+        }
+
+        function showLogin() {
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('dashboard').classList.add('hidden');
+        }
+
+        function showDashboard() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            loadDashboard();
+        }
+
+        async function loadDashboard() {
+            try {
+                const response = await apiCall('/dashboard/stats');
+                if (response.success) {
+                    const data = response.data;
+                    
+                    // Update stats cards
+                    document.getElementById('totalTenants').textContent = data.overview.total_tenants;
+                    document.getElementById('activeTenants').textContent = data.overview.active_tenants;
+                    document.getElementById('totalAdmins').textContent = data.overview.total_admins;
+                    document.getElementById('newTenants30d').textContent = data.overview.new_tenants_30d;
+                    
+                    // Update admin info
+                    document.getElementById('adminInfo').textContent = 
+                        `${currentAdmin.first_name} ${currentAdmin.last_name} (${currentAdmin.role})`;
+                    
+                    // Create growth chart
+                    createGrowthChart(data.growth_data);
+                    
+                    // Update top tenants
+                    updateTopTenants(data.top_tenants);
+                }
+            } catch (error) {
+                console.error('Failed to load dashboard:', error);
+            }
+        }
+
+        async function loadTenants() {
+            try {
+                const search = document.getElementById('tenantSearch')?.value || '';
+                const response = await apiCall(`/tenants?search=${encodeURIComponent(search)}`);
+                
+                if (response.success) {
+                    updateTenantsTable(response.data.tenants);
+                }
+            } catch (error) {
+                console.error('Failed to load tenants:', error);
+            }
+        }
+
+        async function loadAdmins() {
+            try {
+                const response = await apiCall('/admins');
+                if (response.success) {
+                    updateAdminsTable(response.data.admins);
+                }
+            } catch (error) {
+                console.error('Failed to load admins:', error);
+            }
+        }
+
+        async function loadSettings() {
+            try {
+                // Settings would be loaded from API
+                document.getElementById('systemName').value = 'Borangi Auth API';
+                document.getElementById('allowNewTenants').value = 'true';
+                document.getElementById('defaultTenantPlan').value = 'free';
+            } catch (error) {
+                console.error('Failed to load settings:', error);
+            }
+        }
+
+        function updateTenantsTable(tenants) {
+            const tbody = document.getElementById('tenantsTable');
+            tbody.innerHTML = tenants.map(tenant => `
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">${tenant.name}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-500">${tenant.subdomain}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                            tenant.is_active 
+                                ? 'bg-green-100 text-green-800' 
+                                : 'bg-red-100 text-red-800'
+                        }">
+                            ${tenant.is_active ? 'Active' : 'Suspended'}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${tenant.total_users || 0}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${tenant.total_api_calls || 0}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${new Date(tenant.created_at).toLocaleDateString()}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <button onclick="toggleTenantStatus(${tenant.id}, ${!tenant.is_active})" 
+                                class="text-indigo-600 hover:text-indigo-900 mr-3" title="${tenant.is_active ? 'Suspend' : 'Activate'}">
+                            <i class="fas fa-${tenant.is_active ? 'pause' : 'play'}"></i>
+                        </button>
+                        <button onclick="viewTenantDetails(${tenant.id})" 
+                                class="text-indigo-600 hover:text-indigo-900 mr-3" title="View Details">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button onclick="deleteTenant(${tenant.id}, '${tenant.name}')" 
+                                class="text-red-600 hover:text-red-900" title="Delete Tenant">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateAdminsTable(admins) {
+            const tbody = document.getElementById('adminsTable');
+            tbody.innerHTML = admins.map(admin => `
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">
+                            ${admin.first_name} ${admin.last_name}
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-500">${admin.email}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                            admin.role === 'super_admin' 
+                                ? 'bg-purple-100 text-purple-800'
+                                : admin.role === 'support'
+                                ? 'bg-blue-100 text-blue-800'
+                                : 'bg-green-100 text-green-800'
+                        }">
+                            ${admin.role}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                            admin.is_active 
+                                ? 'bg-green-100 text-green-800' 
+                                : 'bg-red-100 text-red-800'
+                        }">
+                            ${admin.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${admin.last_login ? new Date(admin.last_login).toLocaleDateString() : 'Never'}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        ${admin.role !== 'super_admin' ? `
+                            <button onclick="editAdmin(${admin.id})" 
+                                    class="text-indigo-600 hover:text-indigo-900 mr-3">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteAdmin(${admin.id})" 
+                                    class="text-red-600 hover:text-red-900">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        ` : '-'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function createGrowthChart(growthData) {
+            const ctx = document.getElementById('growthChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: growthData.map(d => new Date(d.date).toLocaleDateString()),
+                    datasets: [{
+                        label: 'New Tenants',
+                        data: growthData.map(d => d.new_tenants),
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateTopTenants(topTenants) {
+            const container = document.getElementById('topTenants');
+            container.innerHTML = topTenants.map((tenant, index) => `
+                <div class="flex justify-between items-center p-2 bg-gray-50 rounded">
+                    <div class="flex items-center">
+                        <span class="text-lg font-bold text-gray-600 mr-3">${index + 1}</span>
+                        <span class="text-sm">${tenant.name}</span>
+                    </div>
+                    <span class="text-sm font-medium">${tenant.api_calls || 0} calls</span>
+                </div>
+            `).join('');
+        }
+
+        async function toggleTenantStatus(tenantId, newStatus) {
+            try {
+                const response = await apiCall(`/tenants/${tenantId}/status`, 'PUT', {
+                    is_active: newStatus
+                });
+                
+                if (response.success) {
+                    loadTenants(); // Reload table
+                }
+            } catch (error) {
+                console.error('Failed to update tenant status:', error);
+            }
+        }
+
+        function viewTenantDetails(tenantId) {
+            // Would open tenant details modal
+            alert(`View tenant ${tenantId} details`);
+        }
+
+        function showCreateAdminModal() {
+            // Would open create admin modal
+            alert('Create admin modal');
+        }
+
+        function editAdmin(adminId) {
+            // Would open edit admin modal
+            alert(`Edit admin ${adminId}`);
+        }
+
+        async function deleteAdmin(adminId) {
+            if (confirm('Are you sure you want to delete this admin?')) {
+                try {
+                    const response = await apiCall(`/admins/${adminId}`, 'DELETE');
+                    if (response.success) {
+                        loadAdmins(); // Reload table
+                    }
+                } catch (error) {
+                    console.error('Failed to delete admin:', error);
+                }
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('adminToken');
+            localStorage.removeItem('adminEmail');
+            sessionStorage.removeItem('adminToken');
+            authToken = null;
+            currentAdmin = null;
+            showLogin();
+        }
+
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('password');
+            const passwordIcon = document.getElementById('passwordIcon');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                passwordIcon.classList.remove('fa-eye');
+                passwordIcon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                passwordIcon.classList.remove('fa-eye-slash');
+                passwordIcon.classList.add('fa-eye');
+            }
+        }
+
+        function showForgotPassword() {
+            document.getElementById('forgotPasswordModal').classList.remove('hidden');
+            document.getElementById('resetEmail').value = document.getElementById('email').value;
+        }
+
+        function hideForgotPassword() {
+            document.getElementById('forgotPasswordModal').classList.add('hidden');
+            document.getElementById('resetMessage').classList.add('hidden');
+            document.getElementById('resetEmail').value = '';
+        }
+
+        function showCreateTenantModal() {
+            document.getElementById('createTenantModal').classList.remove('hidden');
+            // Clear form
+            document.getElementById('createTenantForm').reset();
+            document.getElementById('createTenantMessage').classList.add('hidden');
+        }
+
+        function hideCreateTenantModal() {
+            document.getElementById('createTenantModal').classList.add('hidden');
+            document.getElementById('createTenantMessage').classList.add('hidden');
+        }
+
+        // Create Tenant Form
+        document.getElementById('createTenantForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const tenantData = {
+                name: document.getElementById('tenantName').value,
+                subdomain: document.getElementById('tenantSubdomain').value,
+                admin_email: document.getElementById('adminEmail').value,
+                admin_password: document.getElementById('adminPassword').value,
+                admin_first_name: document.getElementById('adminFirstName').value,
+                admin_last_name: document.getElementById('adminLastName').value,
+                plan: document.getElementById('tenantPlan').value,
+                description: document.getElementById('tenantDescription').value,
+                send_welcome_email: document.getElementById('sendWelcomeEmail').checked
+            };
+            
+            const btn = document.getElementById('createTenantBtn');
+            const spinner = document.getElementById('createTenantSpinner');
+            const btnText = document.getElementById('createTenantBtnText');
+            
+            // Show loading
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            btnText.textContent = 'Creating...';
+            
+            try {
+                const response = await apiCall('/tenants', 'POST', tenantData);
+                
+                const messageEl = document.getElementById('createTenantMessage');
+                if (response.success) {
+                    messageEl.className = 'mt-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded';
+                    messageEl.innerHTML = `
+                        <div class="font-medium">Tenant created successfully!</div>
+                        <div class="text-sm mt-1">
+                            <strong>Name:</strong> ${response.data.name}<br>
+                            <strong>Subdomain:</strong> ${response.data.subdomain}<br>
+                            <strong>Admin Email:</strong> ${response.data.admin_email}<br>
+                            <strong>Plan:</strong> ${response.data.plan}
+                        </div>
+                    `;
+                    
+                    // Close modal after 3 seconds and reload tenants
+                    setTimeout(() => {
+                        hideCreateTenantModal();
+                        loadTenants();
+                    }, 3000);
+                } else {
+                    messageEl.className = 'mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded';
+                    messageEl.innerHTML = `
+                        <div class="font-medium">Failed to create tenant</div>
+                        <div class="text-sm mt-1">${response.message}</div>
+                    `;
+                }
+                
+                messageEl.classList.remove('hidden');
+            } catch (error) {
+                const messageEl = document.getElementById('createTenantMessage');
+                messageEl.className = 'mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded';
+                messageEl.innerHTML = `
+                    <div class="font-medium">Failed to create tenant</div>
+                    <div class="text-sm mt-1">Network error. Please try again.</div>
+                `;
+                messageEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                btnText.textContent = 'Create Tenant';
+            }
+        });
+
+        async function deleteTenant(tenantId, tenantName) {
+            if (confirm(`Are you sure you want to delete the tenant "${tenantName}"?\n\nThis action cannot be undone and will permanently delete all tenant data including users, roles, and settings.`)) {
+                try {
+                    const response = await apiCall(`/tenants/${tenantId}`, 'DELETE');
+                    if (response.success) {
+                        loadTenants(); // Reload table
+                    } else {
+                        alert(`Failed to delete tenant: ${response.message}`);
+                    }
+                } catch (error) {
+                    console.error('Failed to delete tenant:', error);
+                    alert('Failed to delete tenant. Please try again.');
+                }
+            }
+        }
+
+        function viewTenantDetails(tenantId) {
+            // Would open tenant details modal
+            alert(`View tenant ${tenantId} details`);
+        }
+
+        // Forgot Password Form
+        document.getElementById('forgotPasswordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('resetEmail').value;
+            const btn = document.getElementById('resetBtn');
+            const spinner = document.getElementById('resetSpinner');
+            const btnText = document.getElementById('resetBtnText');
+            
+            // Show loading
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            btnText.textContent = 'Sending...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/forgot-password`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                
+                const data = await response.json();
+                
+                const messageEl = document.getElementById('resetMessage');
+                if (data.success) {
+                    messageEl.className = 'mt-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded';
+                    messageEl.textContent = data.message;
+                    
+                    // Close modal after 3 seconds
+                    setTimeout(() => {
+                        hideForgotPassword();
+                    }, 3000);
+                } else {
+                    messageEl.className = 'mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded';
+                    messageEl.textContent = data.message;
+                }
+                
+                messageEl.classList.remove('hidden');
+            } catch (error) {
+                const messageEl = document.getElementById('resetMessage');
+                messageEl.className = 'mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded';
+                messageEl.textContent = 'Failed to send reset email. Please try again.';
+                messageEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                btnText.textContent = 'Send Reset Link';
+            }
+        });
+
+        function showError(elementId, message) {
+            const errorEl = document.getElementById(elementId);
+            errorEl.textContent = message;
+            errorEl.classList.remove('hidden');
+            setTimeout(() => errorEl.classList.add('hidden'), 5000);
+        }
+
+        async function apiCall(endpoint, method = 'GET', body = null) {
+            const options = {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${authToken}`
+                }
+            };
+            
+            if (body) {
+                options.body = JSON.stringify(body);
+            }
+            
+            const response = await fetch(`${API_BASE}${endpoint}`, options);
+            return await response.json();
+        }
+    </script>
+</body>
+</html>
